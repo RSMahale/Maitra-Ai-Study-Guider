@@ -1,0 +1,6 @@
+{
+  "name": "MAITRA — Interactive 3D Learning & Problem Solver",
+  "description": "Immersive 3D educational studio that solves student equations and questions with interactive 3D models, gamified quizzes, personalized study paths, and an AI study tutor.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

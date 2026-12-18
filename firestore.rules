@@ -1,0 +1,237 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Global Primitives
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidSubject(val) {
+      return val is string && val in ['math', 'physics', 'chemistry', 'geometry', 'astronomy'];
+    }
+
+    function isValidModel(val) {
+      return val is string && val in ['calculus', 'physics', 'chemistry', 'geometry', 'astronomy'];
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+        'uid', 'displayName', 'email', 'xp', 'streakDays',
+        'questionsSolved', 'quizzesCompleted', 'totalQuizQuestions', 'totalQuizCorrect',
+        'mathSolved', 'physicsSolved', 'chemistrySolved', 'geometrySolved', 'astronomySolved',
+        'lastActiveDate', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'uid', 'displayName', 'email', 'photoURL', 'xp', 'streakDays',
+        'questionsSolved', 'quizzesCompleted', 'totalQuizQuestions', 'totalQuizCorrect',
+        'mathSolved', 'physicsSolved', 'chemistrySolved', 'geometrySolved', 'astronomySolved',
+        'lastActiveDate', 'createdAt', 'updatedAt'
+      ])
+      && data.uid == userId
+      && data.uid == request.auth.uid
+      && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+      && data.email is string && data.email.size() <= 200
+      && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500))
+      && data.xp is int && data.xp >= 0 && data.xp <= 10000000
+      && data.streakDays is int && data.streakDays >= 0 && data.streakDays <= 10000
+      && data.questionsSolved is int && data.questionsSolved >= 0
+      && data.quizzesCompleted is int && data.quizzesCompleted >= 0
+      && data.totalQuizQuestions is int && data.totalQuizQuestions >= 0
+      && data.totalQuizCorrect is int && data.totalQuizCorrect >= 0
+      && data.mathSolved is int && data.mathSolved >= 0
+      && data.physicsSolved is int && data.physicsSolved >= 0
+      && data.chemistrySolved is int && data.chemistrySolved >= 0
+      && data.geometrySolved is int && data.geometrySolved >= 0
+      && data.astronomySolved is int && data.astronomySolved >= 0
+      && data.lastActiveDate is string && data.lastActiveDate.size() <= 32
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidSolvedQuestion(data, userId) {
+      return data.keys().hasAll([
+        'ownerId', 'prompt', 'title', 'subject', 'recommendedModel',
+        'finalAnswer', 'keyTakeaway', 'stepTitles', 'xpEarned', 'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId', 'prompt', 'title', 'subject', 'recommendedModel',
+        'finalAnswer', 'keyTakeaway', 'stepTitles', 'xpEarned', 'createdAt'
+      ])
+      && data.ownerId == userId
+      && data.ownerId == request.auth.uid
+      && data.prompt is string && data.prompt.size() >= 1 && data.prompt.size() <= 1000
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+      && isValidSubject(data.subject)
+      && isValidModel(data.recommendedModel)
+      && data.finalAnswer is string && data.finalAnswer.size() >= 1 && data.finalAnswer.size() <= 1000
+      && data.keyTakeaway is string && data.keyTakeaway.size() <= 600
+      && data.stepTitles is list && data.stepTitles.size() <= 12
+      && (data.stepTitles.size() == 0 || data.stepTitles[0] is string)
+      && data.xpEarned is int && data.xpEarned >= 0 && data.xpEarned <= 500
+      && data.createdAt is timestamp;
+    }
+
+    function isValidQuizAttempt(data, userId) {
+      return data.keys().hasAll([
+        'ownerId', 'topic', 'subject', 'score', 'totalQuestions',
+        'maxCombo', 'xpEarned', 'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId', 'topic', 'subject', 'score', 'totalQuestions',
+        'maxCombo', 'xpEarned', 'createdAt'
+      ])
+      && data.ownerId == userId
+      && data.ownerId == request.auth.uid
+      && data.topic is string && data.topic.size() >= 1 && data.topic.size() <= 160
+      && isValidSubject(data.subject)
+      && data.score is int && data.score >= 0 && data.score <= 50
+      && data.totalQuestions is int && data.totalQuestions >= 1 && data.totalQuestions <= 50
+      && data.maxCombo is int && data.maxCombo >= 0 && data.maxCombo <= 50
+      && data.xpEarned is int && data.xpEarned >= 0 && data.xpEarned <= 2000
+      && data.createdAt is timestamp;
+    }
+
+    function isValidStudyPath(data, userId) {
+      return data.keys().hasAll([
+        'ownerId', 'title', 'subject', 'level', 'goal',
+        'milestones', 'completedMilestoneIds', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId', 'title', 'subject', 'level', 'goal',
+        'milestones', 'completedMilestoneIds', 'createdAt', 'updatedAt'
+      ])
+      && data.ownerId == userId
+      && data.ownerId == request.auth.uid
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
+      && isValidSubject(data.subject)
+      && data.level is string && data.level in ['Beginner', 'Intermediate', 'Advanced']
+      && data.goal is string && data.goal.size() >= 1 && data.goal.size() <= 400
+      && data.milestones is list && data.milestones.size() >= 1 && data.milestones.size() <= 12
+      && data.milestones[0] is map
+      && data.completedMilestoneIds is list && data.completedMilestoneIds.size() <= 12
+      && (data.completedMilestoneIds.size() == 0 || data.completedMilestoneIds[0] is string)
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidChatMessage(data, userId) {
+      return data.keys().hasAll(['ownerId', 'role', 'content', 'recommendedModel', 'createdAt'])
+      && data.keys().hasOnly(['ownerId', 'role', 'content', 'recommendedModel', 'createdAt'])
+      && data.ownerId == userId
+      && data.ownerId == request.auth.uid
+      && data.role is string && data.role in ['user', 'assistant']
+      && data.content is string && data.content.size() >= 1 && data.content.size() <= 4000
+      && data.recommendedModel is string && data.recommendedModel.size() <= 40
+      && data.createdAt is timestamp;
+    }
+
+    // Student Profile Document
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId) && isVerified() && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && isVerified() && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'xp', 'streakDays', 'questionsSolved', 'quizzesCompleted',
+            'totalQuizQuestions', 'totalQuizCorrect',
+            'mathSolved', 'physicsSolved', 'chemistrySolved', 'geometrySolved', 'astronomySolved',
+            'lastActiveDate', 'updatedAt'
+          ]) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName', 'photoURL', 'updatedAt'
+          ])
+        );
+      allow delete: if false;
+
+      // Solved Questions Subcollection
+      match /solvedQuestions/{questionId} {
+        allow get: if isValidId(userId) && isValidId(questionId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(questionId) && isVerified() && isOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && isValidSolvedQuestion(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(questionId) && isVerified() && isOwner(userId);
+      }
+
+      // Quiz Attempts Subcollection
+      match /quizAttempts/{attemptId} {
+        allow get: if isValidId(userId) && isValidId(attemptId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(attemptId) && isVerified() && isOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && isValidQuizAttempt(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if false;
+      }
+
+      // Personalized Study Paths Subcollection
+      match /studyPaths/{pathId} {
+        allow get: if isValidId(userId) && isValidId(pathId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(pathId) && isVerified() && isOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && isValidStudyPath(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(pathId) && isVerified() && isOwner(userId)
+          && isValidStudyPath(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['completedMilestoneIds', 'updatedAt'])
+          );
+        allow delete: if isValidId(userId) && isValidId(pathId) && isVerified() && isOwner(userId);
+      }
+
+      // Tutor Chat History Subcollection
+      match /chatMessages/{messageId} {
+        allow get: if isValidId(userId) && isValidId(messageId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(messageId) && isVerified() && isOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && isValidChatMessage(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(messageId) && isVerified() && isOwner(userId);
+      }
+    }
+  }
+}

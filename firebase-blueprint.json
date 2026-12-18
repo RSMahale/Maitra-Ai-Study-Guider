@@ -1,0 +1,170 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Student account profile and aggregate learning progress metrics.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 200 },
+        "photoURL": { "type": "string", "maxLength": 500 },
+        "xp": { "type": "integer" },
+        "streakDays": { "type": "integer" },
+        "questionsSolved": { "type": "integer" },
+        "quizzesCompleted": { "type": "integer" },
+        "totalQuizQuestions": { "type": "integer" },
+        "totalQuizCorrect": { "type": "integer" },
+        "mathSolved": { "type": "integer" },
+        "physicsSolved": { "type": "integer" },
+        "chemistrySolved": { "type": "integer" },
+        "geometrySolved": { "type": "integer" },
+        "astronomySolved": { "type": "integer" },
+        "lastActiveDate": { "type": "string", "maxLength": 32 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "email",
+        "xp",
+        "streakDays",
+        "questionsSolved",
+        "quizzesCompleted",
+        "totalQuizQuestions",
+        "totalQuizCorrect",
+        "mathSolved",
+        "physicsSolved",
+        "chemistrySolved",
+        "geometrySolved",
+        "astronomySolved",
+        "lastActiveDate",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SolvedQuestion": {
+      "title": "SolvedQuestion",
+      "description": "A student question solved with 3D model pairing and step-by-step breakdown.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "prompt": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "subject": { "type": "string", "enum": ["math", "physics", "chemistry", "geometry", "astronomy"] },
+        "recommendedModel": { "type": "string", "enum": ["calculus", "physics", "chemistry", "geometry", "astronomy"] },
+        "finalAnswer": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "keyTakeaway": { "type": "string", "maxLength": 600 },
+        "stepTitles": { "type": "array" },
+        "xpEarned": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "prompt",
+        "title",
+        "subject",
+        "recommendedModel",
+        "finalAnswer",
+        "keyTakeaway",
+        "stepTitles",
+        "xpEarned",
+        "createdAt"
+      ]
+    },
+    "QuizAttempt": {
+      "title": "QuizAttempt",
+      "description": "Completed gamified quiz session and combo score record.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "topic": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "subject": { "type": "string", "enum": ["math", "physics", "chemistry", "geometry", "astronomy"] },
+        "score": { "type": "integer" },
+        "totalQuestions": { "type": "integer" },
+        "maxCombo": { "type": "integer" },
+        "xpEarned": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "topic",
+        "subject",
+        "score",
+        "totalQuestions",
+        "maxCombo",
+        "xpEarned",
+        "createdAt"
+      ]
+    },
+    "StudyPath": {
+      "title": "StudyPath",
+      "description": "Personalized multi-stage study roadmap for a student.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "subject": { "type": "string", "enum": ["math", "physics", "chemistry", "geometry", "astronomy"] },
+        "level": { "type": "string", "enum": ["Beginner", "Intermediate", "Advanced"] },
+        "goal": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "milestones": { "type": "array" },
+        "completedMilestoneIds": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "subject",
+        "level",
+        "goal",
+        "milestones",
+        "completedMilestoneIds",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "AI study tutor chat turn persisted for the student.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "role": { "type": "string", "enum": ["user", "assistant"] },
+        "content": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "recommendedModel": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "role",
+        "content",
+        "recommendedModel",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private student profile and aggregate progress metrics."
+    },
+    "/users/{userId}/solvedQuestions/{questionId}": {
+      "schema": { "$ref": "#/entities/SolvedQuestion" },
+      "description": "Student solved questions history."
+    },
+    "/users/{userId}/quizAttempts/{attemptId}": {
+      "schema": { "$ref": "#/entities/QuizAttempt" },
+      "description": "Student quiz attempts and scores."
+    },
+    "/users/{userId}/studyPaths/{pathId}": {
+      "schema": { "$ref": "#/entities/StudyPath" },
+      "description": "Student personalized study paths."
+    },
+    "/users/{userId}/chatMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Student AI study tutor conversation history."
+    }
+  }
+}
